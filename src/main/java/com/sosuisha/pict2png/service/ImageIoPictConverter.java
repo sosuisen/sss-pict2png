@@ -22,6 +22,7 @@ public class ImageIoPictConverter implements PictConverter {
     public ConversionReport convertFolders(List<Path> folders) {
         Objects.requireNonNull(folders, "folders must not be null");
         var converted = new ArrayList<Path>();
+        var skipped = new ArrayList<Path>();
         for (var folder : folders) {
             try (var files = Files.list(folder)) {
                 for (var pict : files.filter(ImageIoPictConverter::isPict).toList()) {
@@ -29,6 +30,10 @@ public class ImageIoPictConverter implements PictConverter {
                     var name = pict.getFileName().toString();
                     var png =
                         pict.resolveSibling(name.substring(0, name.lastIndexOf('.')) + ".png");
+                    if (Files.exists(png)) {
+                        skipped.add(pict);
+                        continue;
+                    }
                     ImageIO.write(image, "png", png.toFile());
                     converted.add(pict);
                 }
@@ -36,7 +41,7 @@ public class ImageIoPictConverter implements PictConverter {
                 throw new RuntimeException(e);
             }
         }
-        return new ConversionReport(converted, List.of(), List.of());
+        return new ConversionReport(converted, skipped, List.of());
     }
 
     private static boolean isPict(Path file) {
