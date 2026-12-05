@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import javax.imageio.ImageIO;
@@ -23,7 +24,7 @@ public class ImageIoPictConverter implements PictConverter {
         var converted = new ArrayList<Path>();
         for (var folder : folders) {
             try (var files = Files.list(folder)) {
-                for (var pict : files.toList()) {
+                for (var pict : files.filter(ImageIoPictConverter::isPict).toList()) {
                     var image = ImageIO.read(pict.toFile());
                     var name = pict.getFileName().toString();
                     var png =
@@ -36,5 +37,9 @@ public class ImageIoPictConverter implements PictConverter {
             }
         }
         return new ConversionReport(converted, List.of(), List.of());
+    }
+
+    private static boolean isPict(Path file) {
+        return file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pict");
     }
 }
