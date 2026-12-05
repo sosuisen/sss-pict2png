@@ -70,8 +70,19 @@ public class MainViewModel {
         converting.set(true);
         message.set("変換中…");
         backgroundExecutor.execute(() -> {
-            var report = converter.convertFolders(folders);
-            fxExecutor.execute(() -> showReport(report));
+            try {
+                var report = converter.convertFolders(folders);
+                fxExecutor.execute(() -> showReport(report));
+            } catch (RuntimeException e) {
+                // An exception here is a bug. It is thrown again on the FX
+                // application thread, so that its uncaught exception handler
+                // shows it.
+                fxExecutor.execute(() -> {
+                    converting.set(false);
+                    message.set("");
+                    throw e;
+                });
+            }
         });
     }
 
