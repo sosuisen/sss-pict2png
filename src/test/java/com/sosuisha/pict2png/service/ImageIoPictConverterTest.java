@@ -81,4 +81,19 @@ class ImageIoPictConverterTest {
         assertEquals(new ConversionReport(List.of(), List.of(pict), List.of()), report);
         assertEquals("existing", Files.readString(png));
     }
+
+    @Test
+    @DisplayName("読めないPICTは失敗として報告し、残りのファイルの変換を続ける")
+    void unreadable_pict_is_reported_as_failed_and_other_files_are_converted(
+        @TempDir Path folder) throws Exception {
+        var broken = folder.resolve("broken.pict");
+        Files.writeString(broken, "not a picture");
+        var pict = folder.resolve("sample.pict");
+        TestImages.writePict(pict, TestImages.sample());
+
+        var report = converter.convertFolders(List.of(folder));
+
+        assertEquals(new ConversionReport(List.of(pict), List.of(), List.of(broken)), report);
+        assertFalse(Files.exists(folder.resolve("broken.png")));
+    }
 }
