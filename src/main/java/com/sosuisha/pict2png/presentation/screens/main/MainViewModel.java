@@ -10,7 +10,10 @@ import java.util.concurrent.Executor;
 import com.sosuisha.pict2png.domain.model.ConversionReport;
 import com.sosuisha.pict2png.domain.service.PictConverter;
 
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
@@ -22,6 +25,7 @@ public class MainViewModel {
     private final Executor backgroundExecutor;
     private final Executor fxExecutor;
     private final StringProperty message = new SimpleStringProperty("");
+    private final BooleanProperty converting = new SimpleBooleanProperty(false);
 
     /**
      * Creates the view model.
@@ -50,6 +54,8 @@ public class MainViewModel {
     public void convert(List<Path> paths) {
         Objects.requireNonNull(paths, "paths must not be null");
         var folders = paths.stream().filter(Files::isDirectory).toList();
+        converting.set(true);
+        message.set("変換中…");
         backgroundExecutor.execute(() -> {
             var report = converter.convertFolders(folders);
             fxExecutor.execute(() -> showReport(report));
@@ -57,6 +63,7 @@ public class MainViewModel {
     }
 
     private void showReport(ConversionReport report) {
+        converting.set(false);
         message.set(messageOf(report));
     }
 
@@ -84,5 +91,14 @@ public class MainViewModel {
      */
     public ReadOnlyStringProperty messageProperty() {
         return message;
+    }
+
+    /**
+     * Returns whether a conversion is running.
+     *
+     * @return read-only property that is true while converting
+     */
+    public ReadOnlyBooleanProperty convertingProperty() {
+        return converting;
     }
 }
