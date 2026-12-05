@@ -59,6 +59,10 @@ public class MainViewModel {
     }
 
     private static String messageOf(ConversionReport report) {
+        if (report.converted().isEmpty() && report.skipped().isEmpty()
+            && report.failed().isEmpty()) {
+            return "PICTファイルが見つかりませんでした";
+        }
         var lines = new ArrayList<String>();
         lines.add("PNGに変換しました: " + report.converted().size() + "件");
         if (!report.skipped().isEmpty()) {
