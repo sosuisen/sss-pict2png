@@ -46,6 +46,19 @@ public class MainViewModel {
     }
 
     /**
+     * Returns whether a drop of these paths can start a conversion. It can
+     * when no conversion is running and at least one path is a folder.
+     *
+     * @param paths dragged paths
+     * @return true when the drop is accepted
+     * @throws NullPointerException if paths is null
+     */
+    public boolean acceptsDrop(List<Path> paths) {
+        Objects.requireNonNull(paths, "paths must not be null");
+        return !converting.get() && paths.stream().anyMatch(Files::isDirectory);
+    }
+
+    /**
      * Converts the PICT files in the given folders.
      *
      * @param paths dropped paths
