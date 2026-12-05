@@ -66,4 +66,19 @@ class ImageIoPictConverterTest {
         assertEquals(new ConversionReport(List.of(), List.of(), List.of()), report);
         assertFalse(Files.exists(folder.resolve("sample.png")));
     }
+
+    @Test
+    @DisplayName("同じ名前のPNGが既にあれば、上書きせずにスキップする")
+    void existing_png_is_not_overwritten_and_pict_is_skipped(@TempDir Path folder)
+        throws Exception {
+        var pict = folder.resolve("sample.pict");
+        TestImages.writePict(pict, TestImages.sample());
+        var png = folder.resolve("sample.png");
+        Files.writeString(png, "existing");
+
+        var report = converter.convertFolders(List.of(folder));
+
+        assertEquals(new ConversionReport(List.of(), List.of(pict), List.of()), report);
+        assertEquals("existing", Files.readString(png));
+    }
 }
