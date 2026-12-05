@@ -59,4 +59,14 @@ class MainViewModelTest {
             viewModel.messageProperty().get()
         );
     }
+
+    @Test
+    @DisplayName("PICTファイルが1つもなければ、見つからなかったと表示する")
+    void message_says_no_pict_file_was_found(@TempDir Path folder) {
+        var viewModel = viewModelWith(_ -> new ConversionReport(List.of(), List.of(), List.of()));
+
+        viewModel.convert(List.of(folder));
+
+        assertEquals("PICTファイルが見つかりませんでした", viewModel.messageProperty().get());
+    }
 }
