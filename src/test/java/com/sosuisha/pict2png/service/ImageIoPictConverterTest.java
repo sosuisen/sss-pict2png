@@ -96,4 +96,44 @@ class ImageIoPictConverterTest {
         assertEquals(new ConversionReport(List.of(pict), List.of(), List.of(broken)), report);
         assertFalse(Files.exists(folder.resolve("broken.png")));
     }
+
+    @Test
+    @DisplayName("サブフォルダーの中のPICTは変換しない")
+    void pict_file_in_subfolder_is_not_converted(@TempDir Path folder) throws Exception {
+        var subfolder = Files.createDirectory(folder.resolve("sub"));
+        TestImages.writePict(subfolder.resolve("sample.pict"), TestImages.sample());
+
+        var report = converter.convertFolders(List.of(folder));
+
+        assertEquals(new ConversionReport(List.of(), List.of(), List.of()), report);
+        assertFalse(Files.exists(subfolder.resolve("sample.png")));
+    }
+
+    @Test
+    @DisplayName("ドロップした複数のフォルダーを、順に変換する")
+    void pict_files_in_several_folders_are_converted(@TempDir Path root) throws Exception {
+        var first = Files.createDirectory(root.resolve("first"));
+        var second = Files.createDirectory(root.resolve("second"));
+        TestImages.writePict(first.resolve("a.pict"), TestImages.sample());
+        TestImages.writePict(second.resolve("b.pict"), TestImages.sample());
+
+        var report = converter.convertFolders(List.of(first, second));
+
+        assertEquals(
+            List.of(first.resolve("a.pict"), second.resolve("b.pict")), report.converted()
+        );
+    }
+
+    @Test
+    @DisplayName("開けないフォルダーは失敗として報告し、残りのフォルダーの変換を続ける")
+    void folder_that_cannot_be_opened_is_reported_as_failed(@TempDir Path root) throws Exception {
+        var missing = root.resolve("missing");
+        var folder = Files.createDirectory(root.resolve("folder"));
+        var pict = folder.resolve("sample.pict");
+        TestImages.writePict(pict, TestImages.sample());
+
+        var report = converter.convertFolders(List.of(missing, folder));
+
+        assertEquals(new ConversionReport(List.of(pict), List.of(), List.of(missing)), report);
+    }
 }
