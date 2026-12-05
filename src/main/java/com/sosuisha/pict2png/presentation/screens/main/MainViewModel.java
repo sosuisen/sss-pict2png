@@ -1,6 +1,7 @@
 package com.sosuisha.pict2png.presentation.screens.main;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -54,7 +55,20 @@ public class MainViewModel {
     }
 
     private void showReport(ConversionReport report) {
-        message.set("PNGに変換しました: " + report.converted().size() + "件");
+        message.set(messageOf(report));
+    }
+
+    private static String messageOf(ConversionReport report) {
+        var lines = new ArrayList<String>();
+        lines.add("PNGに変換しました: " + report.converted().size() + "件");
+        if (!report.skipped().isEmpty()) {
+            lines.add("同じ名前のPNGがあるため、スキップしました: " + report.skipped().size() + "件");
+        }
+        if (!report.failed().isEmpty()) {
+            lines.add("変換できませんでした: " + report.failed().size() + "件");
+            report.failed().forEach(path -> lines.add("  " + path.getFileName()));
+        }
+        return String.join("\n", lines);
     }
 
     /**
