@@ -59,7 +59,13 @@ public class MainViewModel {
     }
 
     /**
-     * Converts the PICT files in the given folders.
+     * Converts the PICT files in the folders among the given paths. Paths
+     * that are not folders are ignored. The conversion runs on the background
+     * executor. Its result is put into the message on the FX executor.
+     *
+     * <p>An unexpected runtime exception during the conversion is thrown
+     * again on the FX executor, so that the uncaught exception handler of the
+     * FX application thread receives it.
      *
      * @param paths dropped paths
      * @throws NullPointerException if paths is null
