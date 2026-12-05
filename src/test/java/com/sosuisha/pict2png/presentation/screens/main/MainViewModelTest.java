@@ -2,6 +2,7 @@ package com.sosuisha.pict2png.presentation.screens.main;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -9,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.sosuisha.pict2png.domain.model.ConversionReport;
@@ -130,5 +132,22 @@ class MainViewModelTest {
         viewModel.convert(List.of(folder));
 
         assertFalse(viewModel.acceptsDrop(List.of(folder)));
+    }
+
+    @Test
+    @DisplayName("変換中の予期しない例外は、FXスレッドで投げ直され、変換中の状態は終わる")
+    void unexpected_exception_is_thrown_again_on_the_fx_thread(@TempDir Path folder) {
+        var fxThreadRan = new AtomicBoolean(false);
+        Executor fxExecutor = task -> {
+            fxThreadRan.set(true);
+            task.run();
+        };
+        var viewModel = new MainViewModel(_ -> {
+            throw new IllegalStateException("bug");
+        }, DIRECT, fxExecutor);
+
+        assertThrows(IllegalStateException.class, () -> viewModel.convert(List.of(folder)));
+        assertTrue(fxThreadRan.get());
+        assertFalse(viewModel.convertingProperty().get());
     }
 }
