@@ -1,11 +1,16 @@
 package com.sosuisha.pict2png.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 import javax.imageio.ImageIO;
+
+import com.sosuisha.pict2png.domain.model.ConversionReport;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,5 +31,39 @@ class ImageIoPictConverterTest {
 
         assertEquals(List.of(pict), report.converted());
         TestImages.assertSameRgb(image, ImageIO.read(folder.resolve("sample.png").toFile()));
+    }
+
+    @Test
+    @DisplayName("変換したあとも、元の.pictファイルは残る")
+    void source_pict_file_is_kept_after_conversion(@TempDir Path folder) throws Exception {
+        var pict = folder.resolve("sample.pict");
+        TestImages.writePict(pict, TestImages.sample());
+
+        converter.convertFolders(List.of(folder));
+
+        assertTrue(Files.exists(pict));
+    }
+
+    @Test
+    @DisplayName("拡張子が大文字の.PICTも変換される")
+    void pict_file_with_upper_case_extension_is_converted(@TempDir Path folder) throws Exception {
+        var pict = folder.resolve("sample.PICT");
+        TestImages.writePict(pict, TestImages.sample());
+
+        var report = converter.convertFolders(List.of(folder));
+
+        assertEquals(List.of(pict), report.converted());
+        assertTrue(Files.exists(folder.resolve("sample.png")));
+    }
+
+    @Test
+    @DisplayName("PICT以外のファイルは変換しない")
+    void file_that_is_not_pict_is_not_converted(@TempDir Path folder) throws Exception {
+        Files.writeString(folder.resolve("sample.txt"), "text");
+
+        var report = converter.convertFolders(List.of(folder));
+
+        assertEquals(new ConversionReport(List.of(), List.of(), List.of()), report);
+        assertFalse(Files.exists(folder.resolve("sample.png")));
     }
 }
