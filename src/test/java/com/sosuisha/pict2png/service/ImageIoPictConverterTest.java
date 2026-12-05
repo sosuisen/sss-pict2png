@@ -136,4 +136,19 @@ class ImageIoPictConverterTest {
 
         assertEquals(new ConversionReport(List.of(pict), List.of(), List.of(missing)), report);
     }
+
+    @Test
+    @DisplayName("変換したあとのフォルダーには、作業用の一時ファイルが残らない")
+    void no_temporary_file_is_left_after_conversion(@TempDir Path folder) throws Exception {
+        TestImages.writePict(folder.resolve("sample.pict"), TestImages.sample());
+
+        converter.convertFolders(List.of(folder));
+
+        try (var files = Files.list(folder)) {
+            assertEquals(
+                List.of(folder.resolve("sample.pict"), folder.resolve("sample.png")),
+                files.sorted().toList()
+            );
+        }
+    }
 }
