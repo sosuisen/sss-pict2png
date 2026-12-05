@@ -1,9 +1,12 @@
 package com.sosuisha.pict2png.presentation.screens.main;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
@@ -86,5 +89,23 @@ class MainViewModelTest {
         viewModel.convert(List.of(file, folder));
 
         assertEquals(List.of(folder), received.get());
+    }
+
+    @Test
+    @DisplayName("変換している間は、変換中であることを表示する")
+    void converting_state_is_shown_while_converting(@TempDir Path folder) {
+        var pending = new ArrayList<Runnable>();
+        var viewModel = new MainViewModel(
+            _ -> new ConversionReport(List.of(), List.of(), List.of()), pending::add, DIRECT
+        );
+
+        viewModel.convert(List.of(folder));
+
+        assertTrue(viewModel.convertingProperty().get());
+        assertEquals("変換中…", viewModel.messageProperty().get());
+
+        pending.forEach(Runnable::run);
+
+        assertFalse(viewModel.convertingProperty().get());
     }
 }
