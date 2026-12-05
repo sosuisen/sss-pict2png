@@ -2,9 +2,11 @@ package com.sosuisha.pict2png.presentation.screens.main;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.sosuisha.pict2png.domain.model.ConversionReport;
 import com.sosuisha.pict2png.domain.service.PictConverter;
@@ -68,5 +70,21 @@ class MainViewModelTest {
         viewModel.convert(List.of(folder));
 
         assertEquals("PICTファイルが見つかりませんでした", viewModel.messageProperty().get());
+    }
+
+    @Test
+    @DisplayName("ドロップしたもののうち、フォルダーだけを変換する")
+    void only_folders_among_dropped_paths_are_converted(@TempDir Path root) throws Exception {
+        var folder = Files.createDirectory(root.resolve("folder"));
+        var file = Files.writeString(root.resolve("sample.pict"), "");
+        var received = new AtomicReference<List<Path>>(List.of());
+        var viewModel = viewModelWith(folders -> {
+            received.set(folders);
+            return new ConversionReport(List.of(), List.of(), List.of());
+        });
+
+        viewModel.convert(List.of(file, folder));
+
+        assertEquals(List.of(folder), received.get());
     }
 }
