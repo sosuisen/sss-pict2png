@@ -1,5 +1,6 @@
 package com.sosuisha.pict2png.presentation.screens.main;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,8 +49,9 @@ public class MainViewModel {
      */
     public void convert(List<Path> paths) {
         Objects.requireNonNull(paths, "paths must not be null");
+        var folders = paths.stream().filter(Files::isDirectory).toList();
         backgroundExecutor.execute(() -> {
-            var report = converter.convertFolders(paths);
+            var report = converter.convertFolders(folders);
             fxExecutor.execute(() -> showReport(report));
         });
     }
