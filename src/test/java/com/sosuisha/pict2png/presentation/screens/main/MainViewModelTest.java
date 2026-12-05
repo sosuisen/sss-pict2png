@@ -35,4 +35,28 @@ class MainViewModelTest {
 
         assertEquals("PNGに変換しました: 1件", viewModel.messageProperty().get());
     }
+
+    @Test
+    @DisplayName("スキップしたファイルの件数と、変換できなかったファイルの名前を表示する")
+    void skipped_count_and_failed_file_names_are_shown(@TempDir Path folder) {
+        var viewModel = viewModelWith(
+            _ -> new ConversionReport(
+                List.of(folder.resolve("a.pict")),
+                List.of(folder.resolve("b.pict")),
+                List.of(folder.resolve("c.pict"), folder.resolve("d.pict"))
+            )
+        );
+
+        viewModel.convert(List.of(folder));
+
+        assertEquals(
+            """
+            PNGに変換しました: 1件
+            同じ名前のPNGがあるため、スキップしました: 1件
+            変換できませんでした: 2件
+              c.pict
+              d.pict""",
+            viewModel.messageProperty().get()
+        );
+    }
 }
