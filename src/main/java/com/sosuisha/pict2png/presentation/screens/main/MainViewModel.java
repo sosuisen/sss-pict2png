@@ -1,0 +1,68 @@
+package com.sosuisha.pict2png.presentation.screens.main;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.Executor;
+
+import com.sosuisha.pict2png.domain.model.ConversionReport;
+import com.sosuisha.pict2png.domain.service.PictConverter;
+
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+
+/**
+ * ViewModel of the main screen.
+ */
+public class MainViewModel {
+    private final PictConverter converter;
+    private final Executor backgroundExecutor;
+    private final Executor fxExecutor;
+    private final StringProperty message = new SimpleStringProperty("");
+
+    /**
+     * Creates the view model.
+     *
+     * @param converter          converter of PICT files
+     * @param backgroundExecutor executor that runs the conversion away from
+     *                           the FX application thread
+     * @param fxExecutor         executor that runs on the FX application
+     *                           thread
+     * @throws NullPointerException if an argument is null
+     */
+    public MainViewModel(PictConverter converter, Executor backgroundExecutor,
+        Executor fxExecutor) {
+        this.converter = Objects.requireNonNull(converter, "converter must not be null");
+        this.backgroundExecutor =
+            Objects.requireNonNull(backgroundExecutor, "backgroundExecutor must not be null");
+        this.fxExecutor = Objects.requireNonNull(fxExecutor, "fxExecutor must not be null");
+    }
+
+    /**
+     * Converts the PICT files in the given folders.
+     *
+     * @param paths dropped paths
+     * @throws NullPointerException if paths is null
+     */
+    public void convert(List<Path> paths) {
+        Objects.requireNonNull(paths, "paths must not be null");
+        backgroundExecutor.execute(() -> {
+            var report = converter.convertFolders(paths);
+            fxExecutor.execute(() -> showReport(report));
+        });
+    }
+
+    private void showReport(ConversionReport report) {
+        message.set("PNGに変換しました: " + report.converted().size() + "件");
+    }
+
+    /**
+     * Returns the message about the conversion.
+     *
+     * @return read-only property of the message
+     */
+    public ReadOnlyStringProperty messageProperty() {
+        return message;
+    }
+}
