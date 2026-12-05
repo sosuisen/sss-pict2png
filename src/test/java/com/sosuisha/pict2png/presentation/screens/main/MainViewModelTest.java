@@ -108,4 +108,27 @@ class MainViewModelTest {
 
         assertFalse(viewModel.convertingProperty().get());
     }
+
+    @Test
+    @DisplayName("フォルダーを含むドロップは受け付け、ファイルだけのドロップは受け付けない")
+    void drop_is_accepted_only_when_it_has_a_folder(@TempDir Path root) throws Exception {
+        var folder = Files.createDirectory(root.resolve("folder"));
+        var file = Files.writeString(root.resolve("sample.pict"), "");
+        var viewModel = viewModelWith(_ -> new ConversionReport(List.of(), List.of(), List.of()));
+
+        assertTrue(viewModel.acceptsDrop(List.of(file, folder)));
+        assertFalse(viewModel.acceptsDrop(List.of(file)));
+    }
+
+    @Test
+    @DisplayName("変換している間は、ドロップを受け付けない")
+    void drop_is_not_accepted_while_converting(@TempDir Path folder) {
+        var viewModel = new MainViewModel(
+            _ -> new ConversionReport(List.of(), List.of(), List.of()), _ -> {
+            }, DIRECT
+        );
+        viewModel.convert(List.of(folder));
+
+        assertFalse(viewModel.acceptsDrop(List.of(folder)));
+    }
 }
